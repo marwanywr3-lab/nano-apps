@@ -1,5 +1,8 @@
 /* Shows a published site. The page travels compressed in the URL fragment. */
 (async () => {
+  const badge = document.getElementById('badge');
+  const close = document.getElementById('badgeClose');
+  if (close) close.addEventListener('click', () => { badge.hidden = true; });
   const fail = () => {
     const p = document.createElement('p');
     p.textContent = 'الرابط غير مكتمل أو غير صالح · This link is broken';
