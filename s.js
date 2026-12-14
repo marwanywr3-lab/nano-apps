@@ -13,7 +13,7 @@
   const fetchSite = async (name) => {
     for (let i = 0; i < 4; i++) {
       const res = await fetch(`${SERVER}/app/${name}`, { cache: 'no-store' });
-      if (res.ok) return (await res.json()).html;
+      if (res.ok) return await res.json();
       await new Promise((r) => setTimeout(r, 2000));
     }
     return null;
@@ -32,12 +32,32 @@
     }
     return new Blob(parts).text();
   };
+  /** Lets the phone add this app to its home screen with its own picture (the nona cloud by default). */
+  const addToHome = (name, icon, id) => {
+    const src = icon || 'https://nano-apps.marwanbarbood.com/icon-192.png';
+    const type = (src.match(/^data:([^;,]+)/) || [])[1] || 'image/png';
+    const size = icon ? 'any' : '192x192';
+    const manifest = { id, name, short_name: name.slice(0, 12), start_url: location.href, scope: '/', display: 'standalone', background_color: '#F5FAFF', theme_color: '#F5FAFF', icons: [{ src, sizes: size, type }] };
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+    document.head.append(link);
+    const touch = document.createElement('link');
+    touch.rel = 'apple-touch-icon';
+    touch.href = src;
+    document.head.append(touch);
+  };
   try {
     const code = location.hash.slice(1);
     const name = (location.pathname.match(/^\/([a-z0-9-]{2,34})\/?$/i) || [])[1];
     let html = null;
+    let icon = null;
     if (code) html = code.length > 120000 ? null : await unpack(code);
-    else if (name) html = await fetchSite(name.toLowerCase());
+    else if (name) {
+      const record = await fetchSite(name.toLowerCase());
+      html = record && record.html;
+      icon = record && record.icon;
+    }
     if (!html) return fail();
     // Sandboxed apps have no storage, so this page keeps it, separately for each published app.
     // A short link keeps its data when the app behind it is updated.
@@ -50,6 +70,7 @@
     html = head ? html.slice(0, head.index + head[0].length) + shim + html.slice(head.index + head[0].length) : shim + html;
     const title = new DOMParser().parseFromString(html, 'text/html').title;
     if (title) document.title = title.slice(0, 80);
+    addToHome(title ? title.slice(0, 40) : 'nona app', icon, key);
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals');
     window.addEventListener('message', (e) => {
