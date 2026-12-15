@@ -41,7 +41,7 @@
     else if (name) {
       const record = await fetchSite(name.toLowerCase());
       html = record && record.html;
-      icon = record && record.icon;
+      if (record && record.nobadge) badge.hidden = true;
     }
     if (!html) return fail();
     // Sandboxed apps have no storage, so this page keeps it, separately for each published app.
